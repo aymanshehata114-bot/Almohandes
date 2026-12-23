@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: almohandes-autopublisher
+    env: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ADMIN_TOKEN
+        sync: false
