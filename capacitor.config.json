@@ -1,0 +1,8 @@
+{
+  "appId": "com.almohandes.autopublisher",
+  "appName": "Almohandes",
+  "webDir": "www",
+  "server": {
+    "cleartext": true
+  }
+}
