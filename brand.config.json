@@ -1,0 +1,35 @@
+{
+  "brandName": "Almohandes للنجارة",
+  "brandNameAr": "المهندس للنجارة",
+  "tagline": "جودة • تصميم • تفاصيل تفرق",
+  "services": [
+    "أبواب WPC",
+    "PVC",
+    "ميلامين",
+    "بديل خشب",
+    "شيبورد",
+    "بديل رخام"
+  ],
+  "contact": {
+    "phone": "01019042521",
+    "whatsapp": "01023867140"
+  },
+  "schedule": {
+    "facebook": {
+      "enabled": true,
+      "postsPerDay": 1,
+      "windowEgypt": "19:00 - 21:00"
+    },
+    "youtubeShorts": {
+      "enabled": true,
+      "shortsPerDay": 1,
+      "windowEgypt": "17:00 - 20:00"
+    },
+    "youtubeLong": {
+      "enabled": true,
+      "perWeek": 1,
+      "day": "Friday",
+      "windowEgypt": "13:00 - 16:00"
+    }
+  }
+}
