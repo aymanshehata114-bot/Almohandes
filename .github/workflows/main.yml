@@ -12,45 +12,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: '20'
       - uses: actions/setup-java@v4
         with:
-          distribution: "temurin"
-          java-version: "17"
-      - name: Prepare Web Assets
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Build APK
         run: |
           mkdir -p www
-          if [ ! -f www/index.html ]; then
-            cat << 'EOF' > www/index.html
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Almohandes للنجارة</title>
-</head>
-<body style="background:#0b132b;color:#fcd34d;font-family:Tahoma;text-align:center;padding:40px">
-  <h1>Almohandes للنجارة</h1>
-  <p>01019042521 / 01023867140</p>
-</body>
-</html>
-EOF
-          fi
-          cat << 'EOF' > capacitor.config.json
-{
-  "appId": "com.almohandes.autopublisher",
-  "appName": "Almohandes",
-  "webDir": "www",
-  "server": {
-    "cleartext": true
-  }
-}
-EOF
-      - name: Build Capacitor Android APK
-        run: |
+          test -f www/index.html || echo '<h1>Almohandes</h1>' > www/index.html
+          printf '{"appId":"com.almohandes.autopublisher","appName":"Almohandes","webDir":"www","server":{"cleartext":true}}' > capacitor.config.json
           npm init -y
           npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap add android --app-id com.almohandes.autopublisher --name "Almohandes"
+          npx cap add android
           npx cap copy android
           npx cap sync android
           cd android
@@ -58,5 +32,5 @@ EOF
           ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Almohandes-AutoPublisher-APK
+          name: Almohandes-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
