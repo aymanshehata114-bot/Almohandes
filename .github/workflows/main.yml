@@ -17,11 +17,40 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "17"
+      - name: Prepare Web Assets
+        run: |
+          mkdir -p www
+          if [ ! -f www/index.html ]; then
+            cat << 'EOF' > www/index.html
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Almohandes للنجارة</title>
+</head>
+<body style="background:#0b132b;color:#fcd34d;font-family:Tahoma;text-align:center;padding:40px">
+  <h1>Almohandes للنجارة</h1>
+  <p>01019042521 / 01023867140</p>
+</body>
+</html>
+EOF
+          fi
+          cat << 'EOF' > capacitor.config.json
+{
+  "appId": "com.almohandes.autopublisher",
+  "appName": "Almohandes",
+  "webDir": "www",
+  "server": {
+    "cleartext": true
+  }
+}
+EOF
       - name: Build Capacitor Android APK
         run: |
           npm init -y
           npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap add android
+          npx cap add android --app-id com.almohandes.autopublisher --name "Almohandes"
           npx cap copy android
           npx cap sync android
           cd android
