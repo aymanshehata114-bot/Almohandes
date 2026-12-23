@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Almohandes للنجارة — النشر التلقائي</title>
+  <style>
+    :root { --bg:#0b132b; --card:#16213e; --card2:#0d1529; --gold:#f59e0b; --text:#f8fafc; --muted:#cbd5e1; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Tahoma,Arial,sans-serif; background:linear-gradient(180deg,var(--bg),#070c1b); color:var(--text); padding:16px; }
+    .hero { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid rgba(245,158,11,.5); border-radius:16px; padding:14px; margin-bottom:14px; }
+    .hero img { width:64px; height:64px; border-radius:14px; border:1px solid var(--gold); object-fit:cover; }
+    .card { background:var(--card); border:1px solid rgba(148,163,184,.25); border-radius:14px; padding:14px; margin-bottom:12px; }
+    h1 { margin:0; font-size:19px; color:#fcd34d; }
+    h2 { margin:0 0 10px; font-size:15px; color:#fde68a; }
+    label { display:block; font-size:12px; color:var(--muted); margin-top:8px; }
+    input, select, textarea, button { width:100%; margin-top:6px; padding:10px; border-radius:10px; border:1px solid rgba(148,163,184,.3); background:var(--card2); color:var(--text); font-size:13px; }
+    button { background:linear-gradient(90deg,#f59e0b,#d97706); color:#0b132b; font-weight:bold; border:none; cursor:pointer; }
+    button.sec { background:#273459; color:#f8fafc; border:1px solid rgba(245,158,11,.4); }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    pre { background:var(--card2); padding:12px; border-radius:10px; white-space:pre-wrap; font-size:12px; max-height:320px; overflow:auto; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <img src="assets/icon-192.png" alt="Almohandes" />
+    <div>
+      <h1>Almohandes للنجارة — AutoPublisher v5</h1>
+      <div style="font-size:12px;color:#cbd5e1">01019042521 / 01023867140</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>1. الاتصال بالسيرفر (Backend)</h2>
+    <label>رابط السيرفر</label>
+    <input id="apiUrl" placeholder="https://almohandes-autopublisher.onrender.com" />
+    <label>مفتاح الإدارة (Admin Token)</label>
+    <input id="adminToken" type="password" placeholder="ADMIN_TOKEN" />
+    <button onclick="saveApi()">حفظ وتحديث الحالة</button>
+  </div>
+
+  <div class="card">
+    <h2>2. ربط حسابات فيسبوك ويوتيوب</h2>
+    <div class="grid2">
+      <div>
+        <label>Facebook Page ID</label>
+        <input id="fbPageId" />
+        <label>Facebook Page Token</label>
+        <input id="fbToken" type="password" />
+      </div>
+      <div>
+        <label>YouTube Client ID</label>
+        <input id="ytClientId" />
+        <label>YouTube Client Secret</label>
+        <input id="ytClientSecret" type="password" />
+        <label>YouTube Refresh Token</label>
+        <input id="ytRefreshToken" type="password" />
+      </div>
+    </div>
+    <button onclick="saveConnections()">حفظ الربط على السيرفر</button>
+  </div>
+
+  <div class="card">
+    <h2>3. جدولة ونشر أوتوماتيك</h2>
+    <label>المنصة</label>
+    <select id="platform" onchange="suggestSlot()">
+      <option value="facebook">فيسبوك (1/يوم 7-9 م)</option>
+      <option value="shorts">يوتيوب Shorts (1/يوم 5-8 م)</option>
+      <option value="youtube">يوتيوب فيديو طويل (الجمعة)</option>
+    </select>
+    <label>الخامة</label>
+    <select id="service">
+      <option>أبواب WPC</option>
+      <option>PVC</option>
+      <option>ميلامين</option>
+      <option>بديل خشب</option>
+      <option>شيبورد</option>
+      <option>بديل رخام</option>
+    </select>
+    <label>موعد النشر</label>
+    <input id="publishAt" type="datetime-local" />
+    <label>ملاحظات</label>
+    <textarea id="notes" rows="2"></textarea>
+    <label>صور أو فيديو</label>
+    <input id="media" type="file" accept="image/*,video/*" multiple />
+    <div class="grid2">
+      <button onclick="scheduleJob()">إضافة للطابور</button>
+      <button class="sec" onclick="runNow()">تشغيل النشر الآن</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>4. الحالة والسجل</h2>
+    <pre id="statusBox">اضغط حفظ وتحديث الحالة.</pre>
+  </div>
+
+  <script>
+    const apiInput = document.getElementById("apiUrl");
+    const tokenInput = document.getElementById("adminToken");
+    apiInput.value = localStorage.getItem("almohandes_api") || "";
+    tokenInput.value = localStorage.getItem("almohandes_token") || "";
+
+    function headers(json = false) {
+      const h = {};
+      if (json) h["Content-Type"] = "application/json";
+      if (tokenInput.value.trim()) h["x-admin-token"] = tokenInput.value.trim();
+      return h;
+    }
+
+    function suggestSlot() {
+      const p = document.getElementById("platform").value;
+      const now = new Date();
+      if (p === "facebook") now.setHours(20, 0, 0, 0);
+      else if (p === "shorts") now.setHours(18, 30, 0, 0);
+      else {
+        const diff = (5 - now.getDay() + 7) % 7;
+        now.setDate(now.getDate() + diff);
+        now.setHours(14, 0, 0, 0);
+      }
+      if (now.getTime() < Date.now()) now.setDate(now.getDate() + 1);
+      const pad = n => String(n).padStart(2, "0");
+      document.getElementById("publishAt").value =
+        `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    function saveApi() {
+      localStorage.setItem("almohandes_api", apiInput.value.trim());
+      localStorage.setItem("almohandes_token", tokenInput.value.trim());
+      refreshState();
+    }
+
+    async function saveConnections() {
+      const base = apiInput.value.trim();
+      if (!base) return alert("اكتب رابط السيرفر أولًا.");
+      const body = {
+        fbPageId: document.getElementById("fbPageId").value.trim(),
+        fbToken: document.getElementById("fbToken").value.trim(),
+        ytClientId: document.getElementById("ytClientId").value.trim(),
+        ytClientSecret: document.getElementById("ytClientSecret").value.trim(),
+        ytRefreshToken: document.getElementById("ytRefreshToken").value.trim()
+      };
+      const r = await fetch(base + "/connections", { method: "POST", headers: headers(true), body: JSON.stringify(body) });
+      alert(r.ok ? "تم حفظ الربط على السيرفر." : "فشل الحفظ (تحقق من المفتاح).");
+      refreshState();
+    }
+
+    async function scheduleJob() {
+      const base = apiInput.value.trim();
+      if (!base) return alert("اكتب رابط السيرفر أولًا.");
+      const fd = new FormData();
+      fd.append("platform", document.getElementById("platform").value);
+      fd.append("service", document.getElementById("service").value);
+      fd.append("notes", document.getElementById("notes").value);
+      const dt = document.getElementById("publishAt").value;
+      if (dt) fd.append("publishAt", new Date(dt).toISOString());
+      for (const f of document.getElementById("media").files) fd.append("media", f);
+      const r = await fetch(base + "/schedule", { method: "POST", headers: headers(false), body: fd });
+      alert(r.ok ? "تمت الإضافة للطابور." : "فشلت الإضافة.");
+      refreshState();
+    }
+
+    async function runNow() {
+      const base = apiInput.value.trim();
+      if (!base) return;
+      await fetch(base + "/run-now", { method: "POST", headers: headers(false) });
+      refreshState();
+    }
+
+    async function refreshState() {
+      const base = apiInput.value.trim();
+      if (!base) return;
+      try {
+        const r = await fetch(base + "/state", { headers: headers(false) });
+        const data = await r.json();
+        document.getElementById("statusBox").textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        document.getElementById("statusBox").textContent = "تعذر الاتصال بالسيرفر: " + e.message;
+      }
+    }
+
+    suggestSlot();
+    refreshState();
+  </script>
+</body>
+</html>
